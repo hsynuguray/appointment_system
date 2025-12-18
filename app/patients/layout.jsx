@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
+import Link from 'next/link'
 import { supabase } from '@/lib/supabaseClient'
 import TopBar from '@/components/TopBar'
 
@@ -10,11 +11,8 @@ export default function PatientsLayout({ children }) {
   const pathname = usePathname()
   const [name, setName] = useState('')
 
-  // Hangi sayfalarda "tam sola yapış" modu açılsın?
-  const edgeLeftRoutes = useMemo(
-    () => ['/patients/book', '/patients/upcoming'],
-    []
-  )
+  // edge-left sadece bu sayfalarda gerekli
+  const edgeLeftRoutes = useMemo(() => ['/patients/book', '/patients/upcoming'], [])
   const edgeLeft = edgeLeftRoutes.some(p => pathname?.startsWith(p))
 
   const nav = useMemo(() => ([
@@ -49,81 +47,77 @@ export default function PatientsLayout({ children }) {
           full = 'Kullanıcı'
         }
       }
-
       setName(full)
     })()
   }, [router])
 
   return (
-    <div
-      className={`pl-wrap ${edgeLeft ? 'edge-left' : ''}`}
-      style={{ background:'#fff', color:'#000', minHeight:'100vh', fontFamily:'Arial, sans-serif' }}
-    >
-      <TopBar title="Danışan Randevu Sistemi" nav={nav} />
+    <div className={`pl-wrap ${edgeLeft ? 'edge-left' : ''}`}>
+      {/* TopBar: masaüstünde aynen görünür. touch'ta nav'ı gizleyeceğiz */}
+      <div className="tb-wrap">
+        <TopBar title="Danışan Randevu Sistemi" nav={nav} />
+      </div>
 
-      {/* Normal sayfalarda ortalanmış; edge-left sayfalarda tam genişlik ve sol padding 0 */}
-      <div
-        className={`pl-container ${edgeLeft ? 'edge-left' : ''}`}
-        style={
-          edgeLeft
-            ? { maxWidth: 'none', margin: '20px 0', padding: '0 16px 0 0' } // SOL 0
-            : { maxWidth: 960, margin: '24px auto', padding: '0 16px' }
-        }
-      >
-        <div className="pl-welcome" style={{
-          display:'flex', alignItems:'center', justifyContent:'space-between',
-          padding:'10px 12px', border:'1px solid #eaeaea', borderRadius:10,
-          marginBottom:12, background:'#fafafa'
-        }}>
-          <div className="pl-welcome-text" style={{ fontSize:16 }}>
+      {/* Yalnızca touch cihazlarda görünen alt sekmeler */}
+      <nav className="pl-mobile-tabs" aria-label="Randevu sekmeleri">
+        <div className="pl-tabs-scroll">
+          {nav.map(item => {
+            const active = pathname?.startsWith(item.href)
+            return (
+              <Link key={item.href} href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={`pl-tab ${active ? 'is-active' : ''}`}>
+                {item.label}
+              </Link>
+            )
+          })}
+        </div>
+      </nav>
+
+      {/* İçerik konteyneri */}
+      <div className={`pl-container ${edgeLeft ? 'edge-left' : ''}`}>
+        <div className="pl-welcome">
+          <div className="pl-welcome-text">
             Hoş geldin, <b>{name || '...'}</b> 👋
           </div>
         </div>
-
-        {/* Çocuk içerik */}
-        <main className={`pl-main ${edgeLeft ? 'edge-left' : ''}`}>
-          {children}
-        </main>
+        <main className={`pl-main ${edgeLeft ? 'edge-left' : ''}`}>{children}</main>
       </div>
 
-      {/* Düz <style>: styled-jsx değil; hash eklenmez */}
-      <style>{`
-        .pl-wrap { -webkit-overflow-scrolling: touch; }
+      <style jsx>{`
+        /* ===== Masaüstü (varsayılan) ===== */
+        .pl-wrap { background:#fff; color:#000; min-height:100vh; font-family:Arial, sans-serif; }
+        .pl-container { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+        .pl-welcome { display:flex; align-items:center; justify-content:space-between;
+          padding:10px 12px; border:1px solid #eaeaea; border-radius:10px; margin-bottom:12px; background:#fafafa; }
+        .pl-welcome-text { font-size:16px; }
+        .pl-mobile-tabs { display:none; } /* masaüstünde asla görünmez */
+        .pl-tabs-scroll { display:flex; gap:18px; overflow-x:auto; white-space:nowrap; padding:10px 14px; }
+        .pl-tab { text-decoration:none; color:#111; font-weight:600; padding:8px 0; border-bottom:2px solid transparent; }
+        .pl-tab.is-active { color:#2563eb; border-bottom-color:#2563eb; }
 
-        /* ====== EDGE-LEFT OVERRIDES ====== */
-        .pl-container.edge-left { padding-left: 0 !important; }
-        .pl-main.edge-left { padding-left: 0 !important; }
+        /* ===== Sadece dokunmatik cihazlar (telefon/tablet) ===== */
+        @media (hover:none) and (pointer:coarse) {
+          /* Masaüstünde pencere daraltılsa bile bu kurallar çalışmaz */
+        
+          .pl-container { max-width:none; margin:20px 0; padding: 0 12px; }
+          .pl-container.edge-left { padding-left: 0; padding-right: 10px; }
+          .pl-main.edge-left { padding-left: 0; }
+          .pl-mobile-tabs { display:block; border-top:1px solid #eee; border-bottom:1px solid #eee; background:#fff; }
+          .pl-tabs-scroll { -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity; }
+          .pl-tab { scroll-snap-align:start; }
 
-        /* Çocuk booking sayfasındaki sol boşlukları da kaldır (senin .px- sınıfların) */
-        .pl-container.edge-left .px-container { padding-left: 0 !important; }
-        .pl-container.edge-left .px-page     { width: 100% !important; }
-        .pl-container.edge-left .px-days-scroll {
-          margin-left: 0 !important;
-        }
+          /* TopBar içindeki nav’ı touch’ta gizle (eski/ yeni TopBar selektörleri) */
+          .tb-wrap :is(.topbar-nav, nav) { display:none !important; }
 
-        /* ====== Responsive ====== */
-        @media (max-width: 479px) {
-          .pl-container:not(.edge-left) {
-            margin: 16px auto;
-            padding: 0 12px;
-          }
-          .pl-welcome {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 6px;
-            padding: 10px 12px;
-          }
-          .pl-welcome-text {
-            font-size: 15px;
-            line-height: 1.35;
-            word-break: break-word;
-          }
-          /* Mobilde edge-left: kenardan kenara */
-          .pl-container.edge-left { padding-right: 10px; }
-        }
+          /* Book/Upcoming sayfalarının sol boşluklarını sıfırla */
+          .pl-container.edge-left :global(.px-container) { padding-left:0 !important; }
+          .pl-container.edge-left :global(.px-page) { width:100% !important; }
+          .pl-container.edge-left :global(.px-days-scroll) { margin-left:0 !important; }
 
-        @media (min-width: 480px) and (max-width: 767px) {
-          .pl-container:not(.edge-left) { padding: 0 14px; }
+          /* Karşılama kutusu mobil tipografi */
+          .pl-welcome { flex-direction:column; align-items:flex-start; gap:6px; padding:10px 12px; }
+          .pl-welcome-text { font-size:15px; line-height:1.35; word-break:break-word; }
         }
       `}</style>
     </div>

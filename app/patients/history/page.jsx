@@ -161,7 +161,7 @@ export default function HistoryPage() {
                       <div className="hx-datetext">
                         <b>{trLongDate(r.slot?.date)}</b> &nbsp; {r.slot?.time}
                         <span className="hx-dot">•</span>
-                        <span className="hx-muted">{r.slot?.duration_minutes} dk</span>
+                        <span className="hx-muted">50 dk</span>
                       </div>
                       <span
                         className="hx-badge"
@@ -329,6 +329,10 @@ export default function HistoryPage() {
           .hx-title { font-size: 22px; }
           .hx-card { padding: 16px; }
           .hx-datetext { font-size: 17px; }
+          @media (hover:none) and (pointer:coarse) {
+  :global(body){ overflow:hidden; }
+}
+
         }
       `}</style>
     </main>
